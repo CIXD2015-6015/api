@@ -5,16 +5,24 @@
 </head>
 <body>
   <h1>Washington, DC Weather</h1>
-  <pre id="weather">Loading…</pre>
+  <p id="weather" role="status">Loading…</p>
   <p>Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
 
   <script>
     const weather = document.getElementById("weather");
-
-    // weather_code is a number used to look up a qualitative condition:
-    // 0 = clear, 1 = mostly clear, 2 = partly cloudy, 3 = overcast,
-    // 45 = fog, 61 = light rain, 71 = light snow, 95 = thunderstorm.
-    // These are examples from Open-Meteo's WMO code list, not a severity scale.
+    const conditions = {
+      0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy",
+      45: "Fog", 48: "Freezing fog",
+      51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
+      56: "Freezing drizzle", 57: "Heavy freezing drizzle",
+      61: "Light rain", 63: "Rain", 65: "Heavy rain",
+      66: "Freezing rain", 67: "Heavy freezing rain",
+      71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains",
+      80: "Light showers", 81: "Showers", 82: "Heavy showers",
+      85: "Snow showers", 86: "Heavy snow showers",
+      95: "Thunderstorm", 96: "Thunderstorm with hail",
+      97: "Heavy thunderstorm", 99: "Thunderstorm with heavy hail"
+    };
 
     // fetch() requests current weather from Open-Meteo.
     // The URL sets DC's coordinates, requests temperature and a weather code,
@@ -22,9 +30,15 @@
     fetch("https://api.open-meteo.com/v1/forecast?latitude=38.9072&longitude=-77.0369&current=temperature_2m,weather_code&temperature_unit=fahrenheit")
       // Parse the response's JSON body into a JavaScript object.
       .then(response => response.json())
-      // Print the whole object as JSON, with two spaces of indentation.
+      // Use that object to display the temperature and look up the condition text.
       .then(data => {
-        weather.textContent = JSON.stringify(data, null, 2);
+        if (data.error) throw new Error(data.reason);
+        const current = data.current;
+        weather.textContent = `${Math.round(current.temperature_2m)}°F · ${conditions[current.weather_code] || "Conditions unavailable"}`;
+      })
+      // Show an error if the request, JSON parsing, or a step above fails.
+      .catch(error => {
+        weather.textContent = "Couldn't load weather: " + error.message;
       });
   </script>
 </body>
